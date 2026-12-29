@@ -1,0 +1,320 @@
+<!doctype html>
+<!-- c-sht / Sajo Estudios. ¿Cuándo llega Cthulhu a tu ciudad? Todo pasa en el teléfono: no guarda ni manda datos. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cuándo llega Cthulhu a tu ciudad?</title>
+<meta name="description" content="Lovecraft escribió dónde duerme. Busca tu ciudad y mira cuántos días te quedan.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="¿Cuándo llega Cthulhu a tu ciudad?">
+<meta property="og:description" content="Lovecraft escribió dónde duerme. ¿Quién cae primero, tú o yo?">
+<meta property="og:image" content="https://sajo-estudios.github.io/despierta.jpg">
+<meta property="og:url" content="https://sajo-estudios.github.io/despierta.html">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #0b1418; --texto: #e6dcc6; --bronce: #d9b25f; --suave: #a9a08c; --linea: #3a3122; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font: 18px/1.5 Georgia, "Times New Roman", serif; text-align: center; }
+  main { max-width: 520px; margin: 0 auto; padding: 0 18px 130px; }
+  .arte { display: block; width: 100%; max-height: 44vh; object-fit: cover; object-position: 50% 20%;
+          -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  h1 { color: var(--bronce); font-weight: normal; font-size: 1.75em; line-height: 1.2; margin: 8px 0; text-wrap: balance; }
+  p { margin: 10px 0; }
+  .suave { color: var(--suave); font-size: .85em; }
+  input { width: 100%; font: inherit; font-size: 1.1em; padding: 14px 16px; border: 1px solid var(--bronce); border-radius: 6px; background: #101d22; color: var(--texto); text-align: center; }
+  button, .boton { display: block; width: 100%; font: inherit; font-size: 1.05em; padding: 14px 16px; margin-top: 12px; border-radius: 6px; border: 1px solid var(--bronce);
+          background: transparent; color: var(--bronce); text-decoration: none; cursor: pointer; }
+  .fuerte { background: var(--bronce); color: var(--bg); }
+  button:focus-visible, .boton:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #ciudad { font-size: 1.9em; color: var(--bronce); line-height: 1.15; overflow-wrap: anywhere; }
+  #dias { font-size: 3.4em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .reto { border: 1px solid var(--linea); border-radius: 6px; padding: 12px; margin: 14px 0; }
+  select { font: inherit; font-size: .85em; background: var(--bg); color: var(--suave); border: 1px solid var(--linea); border-radius: 6px; padding: 8px; margin-top: 28px; }
+  .barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(11,20,24,.94); border-top: 1px solid var(--linea); }
+  .barra .boton { max-width: 484px; margin: 0 auto; background: #c8452f; border-color: #c8452f; color: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<img class="arte" src="despierta_cthulhu.jpg" alt="">
+<main>
+  <section id="pide">
+    <h1 id="t_titulo"></h1>
+    <p id="t_intro"></p>
+    <div class="reto" id="reto" hidden></div>
+    <input id="busca" list="lista" autocomplete="off" enterkeyhint="go">
+    <datalist id="lista"></datalist>
+    <button class="fuerte" id="ver"></button>
+    <p id="aviso" role="status"></p>
+  </section>
+  <section id="sale" hidden>
+    <p id="t_llega"></p>
+    <div id="ciudad"></div>
+    <div id="dias"></div>
+    <p id="detalle"></p>
+    <div class="reto" id="duelo"></div>
+    <button class="fuerte" id="comparte"></button>
+    <button id="imagen"></button>
+    <button id="otra"></button>
+    <p id="t_juego" style="margin-top:28px"></p>
+    <p class="suave" id="t_nota"></p>
+  </section>
+  <select id="idioma" aria-label="Idioma / Language / Idioma"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option></select>
+</main>
+<div class="barra"><a class="boton" id="tienda" rel="noopener"></a></div>
+<script>
+"use strict";
+// R'lyeh según el cuento de Lovecraft: 47° 9' S, 126° 43' O. La velocidad es un invento nuestro, en broma: 25 km por hora, sin dormir.
+var RLYEH = [-47.15, -126.717], KMH = 25;
+// nombre | otro nombre con que la buscan | latitud | longitud
+var C = `Arica||-18.48|-70.33
+Iquique||-20.21|-70.15
+Antofagasta||-23.65|-70.4
+Copiapó||-27.37|-70.33
+La Serena||-29.9|-71.25
+Coquimbo||-29.95|-71.34
+Valparaíso||-33.05|-71.62
+Viña del Mar||-33.02|-71.55
+Santiago||-33.45|-70.67
+Rancagua||-34.17|-70.74
+Talca||-35.43|-71.66
+Chillán||-36.61|-72.1
+Concepción||-36.83|-73.05
+Los Ángeles (Chile)||-37.47|-72.35
+Temuco||-38.74|-72.6
+Valdivia||-39.81|-73.24
+Osorno||-40.57|-73.13
+Puerto Montt||-41.47|-72.94
+Castro, Chiloé|Chiloe|-42.48|-73.76
+Coyhaique||-45.57|-72.07
+Punta Arenas||-53.16|-70.91
+Rapa Nui|Isla de Pascua, Easter Island|-27.12|-109.37
+Buenos Aires||-34.6|-58.38
+Córdoba||-31.42|-64.18
+Rosario||-32.95|-60.64
+Mendoza||-32.89|-68.84
+Tucumán||-26.81|-65.22
+Salta||-24.79|-65.41
+Mar del Plata||-38|-57.56
+Neuquén||-38.95|-68.06
+Bariloche||-41.13|-71.31
+Ushuaia||-54.8|-68.3
+Montevideo||-34.9|-56.16
+Asunción||-25.28|-57.63
+La Paz||-16.5|-68.15
+Santa Cruz de la Sierra||-17.78|-63.18
+Cochabamba||-17.39|-66.16
+Lima||-12.05|-77.04
+Arequipa||-16.4|-71.54
+Trujillo||-8.11|-79.03
+Cusco||-13.53|-71.97
+Quito||-0.18|-78.47
+Guayaquil||-2.19|-79.89
+Bogotá||4.71|-74.07
+Medellín||6.24|-75.58
+Cali||3.45|-76.53
+Barranquilla||10.97|-74.8
+Cartagena||10.39|-75.51
+Caracas||10.48|-66.9
+Maracaibo||10.65|-71.64
+Valencia (Venezuela)||10.16|-68
+Ciudad de Panamá|Panama City|8.98|-79.52
+San José (Costa Rica)||9.93|-84.08
+Managua||12.11|-86.24
+Tegucigalpa||14.07|-87.19
+San Salvador||13.69|-89.22
+Ciudad de Guatemala|Guatemala City|14.63|-90.51
+Ciudad de México|CDMX, Mexico City, Cidade do México|19.43|-99.13
+Guadalajara||20.67|-103.35
+Monterrey||25.69|-100.32
+Puebla||19.04|-98.2
+Tijuana||32.51|-117.04
+Acapulco||16.85|-99.9
+Mérida||20.97|-89.62
+Cancún||21.16|-86.85
+La Habana|Havana|23.11|-82.37
+Santo Domingo||18.49|-69.93
+San Juan||18.47|-66.11
+São Paulo||-23.55|-46.63
+Rio de Janeiro|Río de Janeiro|-22.91|-43.17
+Brasília||-15.79|-47.88
+Salvador||-12.97|-38.5
+Fortaleza||-3.73|-38.52
+Belo Horizonte||-19.92|-43.94
+Manaus||-3.12|-60.02
+Curitiba||-25.43|-49.27
+Recife||-8.05|-34.88
+Porto Alegre||-30.03|-51.23
+Belém||-1.46|-48.5
+Goiânia||-16.69|-49.26
+Florianópolis||-27.6|-48.55
+Natal||-5.79|-35.21
+Vitória||-20.32|-40.34
+New York|Nueva York, Nova York|40.71|-74.01
+Los Angeles|Los Ángeles|34.05|-118.24
+Chicago||41.88|-87.63
+Houston||29.76|-95.37
+Phoenix||33.45|-112.07
+Philadelphia|Filadelfia|39.95|-75.17
+San Antonio||29.42|-98.49
+San Diego||32.72|-117.16
+Dallas||32.78|-96.8
+Austin||30.27|-97.74
+San Francisco||37.77|-122.42
+Seattle||47.61|-122.33
+Portland||45.52|-122.68
+Denver||39.74|-104.99
+Las Vegas||36.17|-115.14
+Miami||25.76|-80.19
+Orlando||28.54|-81.38
+Atlanta||33.75|-84.39
+New Orleans|Nueva Orleans|29.95|-90.07
+Boston||42.36|-71.06
+Providence||41.82|-71.41
+Salem||42.52|-70.9
+Washington DC||38.91|-77.04
+Detroit||42.33|-83.05
+Minneapolis||44.98|-93.27
+Nashville||36.16|-86.78
+Honolulu||21.31|-157.86
+Anchorage||61.22|-149.9
+Toronto||43.65|-79.38
+Montreal||45.5|-73.57
+Vancouver||49.28|-123.12
+Calgary||51.05|-114.07
+London|Londres|51.51|-0.13
+Manchester||53.48|-2.24
+Birmingham||52.49|-1.89
+Liverpool||53.41|-2.98
+Leeds||53.8|-1.55
+Bristol||51.45|-2.59
+Newcastle||54.98|-1.61
+Glasgow||55.86|-4.25
+Edinburgh|Edimburgo|55.95|-3.19
+Cardiff||51.48|-3.18
+Belfast||54.6|-5.93
+Dublin|Dublín|53.35|-6.26
+Madrid||40.42|-3.7
+Barcelona||41.39|2.17
+Sevilla||37.39|-5.98
+Valencia (España)|Valencia Spain|39.47|-0.38
+Bilbao||43.26|-2.93
+Lisboa|Lisbon|38.72|-9.14
+Porto|Oporto|41.15|-8.61
+Paris|París|48.86|2.35
+Berlin|Berlín|52.52|13.41
+Rome|Roma|41.9|12.5
+Milan|Milán, Milão|45.46|9.19
+Amsterdam||52.37|4.9
+Oslo||59.91|10.75
+Stockholm|Estocolmo|59.33|18.07
+Warsaw|Varsovia, Varsóvia|52.23|21.01
+Istanbul|Estambul, Istambul|41.01|28.98
+Cairo|El Cairo|30.04|31.24
+Cape Town|Ciudad del Cabo, Cidade do Cabo|-33.92|18.42
+Johannesburg|Johannesburgo|-26.2|28.05
+Luanda||-8.84|13.23
+Maputo||-25.97|32.57
+Lagos||6.52|3.38
+Tokyo|Tokio, Tóquio|35.68|139.69
+Seoul|Seúl, Seul|37.57|126.98
+Manila||14.6|120.98
+Jakarta|Yakarta|-6.21|106.85
+Mumbai|Bombay|19.08|72.88
+Delhi||28.61|77.21
+Sydney|Sídney|-33.87|151.21
+Melbourne||-37.81|144.96
+Brisbane||-27.47|153.03
+Perth||-31.95|115.86
+Auckland||-36.85|174.76
+Wellington||-41.29|174.78
+Christchurch||-43.53|172.64
+Dunedin||-45.87|170.5`.split("\n").map(function (l) { var p = l.split("|"); return {n: p[0], otros: p[1], km: dist(+p[2], +p[3])}; });
+var T = {
+  es: {t: "¿Cuándo llega Cthulhu a tu ciudad?", i: "Lovecraft escribió las coordenadas exactas de donde duerme. Busca tu ciudad y mira cuánto te queda.", b: "Escribe tu ciudad", v: "Ver cuánto me queda",
+    no: "Esa no la tenemos. Prueba con la ciudad grande más cercana.", ll: "Si despierta hoy, llega a", d: "días", d1: "día", x: "Duerme a {km} km. Tu ciudad cae en el puesto {p} de {n}.",
+    antes: "{a} cae antes que {b}. Lo siento.", iguales: "Ustedes caen juntos.", r: "Alguien de {c} te retó: le quedan {d} días. ¿Quién cae primero?", s: "Retar a un amigo", im: "Guardar la imagen para mi historia", o: "Probar otra ciudad",
+    j: "O puedes bajar y hacer que vuelva a dormir.", g: "▶ Jugar gratis: Cthulhu Sleeps", nota: "Solo para Android. La distancia es real, desde el lugar que escribió Lovecraft. La velocidad la inventamos nosotros: nada a 25 km por hora y no descansa.",
+    m: "A {c} le quedan {d} días antes de que llegue Cthulhu. ¿Y a tu ciudad?", c1: "CTHULHU LLEGA EN", copiado: "Enlace copiado. ¡Pégalo donde quieras!", c2: "¿Y A LA TUYA?", mil: "."},
+  en: {t: "When does Cthulhu reach your city?", i: "Lovecraft wrote down the exact coordinates where he sleeps. Find your city and see how long you have left.", b: "Type your city", v: "How long do I have?",
+    no: "We don't have that one. Try the nearest big city.", ll: "If he wakes today, he reaches", d: "days", d1: "day", x: "He sleeps {km} km away. Your city is number {p} of {n} to fall.",
+    antes: "{a} falls before {b}. Sorry.", iguales: "You fall together.", r: "Someone from {c} challenged you: they have {d} days left. Who falls first?", s: "Challenge a friend", im: "Save the image for my story", o: "Try another city",
+    j: "Or you could go down there and put him back to sleep.", g: "▶ Play free: Cthulhu Sleeps", nota: "Android only. The distance is real, from the place Lovecraft wrote down. The speed is our own joke: he swims at 25 km per hour and never rests.",
+    m: "{c} has {d} days left before Cthulhu arrives. How about your city?", c1: "CTHULHU ARRIVES IN", copiado: "Link copied. Paste it anywhere!", c2: "WHAT ABOUT YOURS?", mil: ","},
+  pt: {t: "Quando o Cthulhu chega na sua cidade?", i: "Lovecraft escreveu as coordenadas exatas de onde ele dorme. Busque sua cidade e veja quanto tempo resta.", b: "Digite sua cidade", v: "Quanto tempo me resta?",
+    no: "Essa nós não temos. Tente a cidade grande mais próxima.", ll: "Se ele acordar hoje, chega em", d: "dias", d1: "dia", x: "Ele dorme a {km} km. Sua cidade é a número {p} de {n} a cair.",
+    antes: "{a} cai antes de {b}. Sinto muito.", iguales: "Vocês caem juntos.", r: "Alguém de {c} desafiou você: restam {d} dias. Quem cai primeiro?", s: "Desafiar um amigo", im: "Salvar a imagem para meu story", o: "Tentar outra cidade",
+    j: "Ou você pode descer e fazer ele dormir de novo.", g: "▶ Jogar grátis: Cthulhu Sleeps", nota: "Só para Android. A distância é real, a partir do lugar que Lovecraft escreveu. A velocidade é invenção nossa: ele nada a 25 km por hora e não descansa.",
+    m: "Restam {d} dias para {c} antes do Cthulhu chegar. E a sua cidade?", c1: "CTHULHU CHEGA EM", copiado: "Link copiado. Cole onde quiser!", c2: "E NA SUA?", mil: "."}
+};
+var $ = function (i) { return document.getElementById(i); };
+var q = new URLSearchParams(location.search);
+var L = T[q.get("l")] ? q.get("l") : (T[(navigator.language || "es").slice(0, 2)] ? navigator.language.slice(0, 2) : "en");
+var rival = halla(q.get("c") || ""), mia = null;
+C.sort(function (a, b) { return a.km - b.km; });
+
+function dist(la, lo) {
+  var r = Math.PI / 180, a = Math.sin((la - RLYEH[0]) * r / 2), b = Math.sin((lo - RLYEH[1]) * r / 2);
+  return 12742 * Math.asin(Math.sqrt(a * a + Math.cos(la * r) * Math.cos(RLYEH[0] * r) * b * b));
+}
+function limpia(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+function halla(s) {
+  s = limpia(s); if (s.length < 3) return null;
+  var todos = function (c) { return [c.n].concat(c.otros ? c.otros.split(", ") : []).map(limpia); };
+  return C.find(function (c) { return todos(c).indexOf(s) >= 0; }) || C.find(function (c) { return todos(c).some(function (n) { return n.indexOf(s) === 0; }); }) || null;
+}
+function dias(c) { return Math.max(1, Math.round(c.km / KMH / 24)); }
+function miles(n) { return String(Math.round(n / 10) * 10).replace(/\B(?=(\d{3})+$)/g, T[L].mil); }
+function pon(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
+function textos() {
+  var t = T[L]; document.documentElement.lang = L; document.title = t.t; $("idioma").value = L;
+  $("t_titulo").textContent = t.t; $("t_intro").textContent = t.i; $("busca").placeholder = t.b; $("busca").setAttribute("aria-label", t.b); $("ver").textContent = t.v;
+  $("t_llega").textContent = t.ll; $("comparte").textContent = t.s; $("imagen").textContent = t.im; $("otra").textContent = t.o; $("t_juego").textContent = t.j;
+  $("tienda").textContent = t.g; $("t_nota").textContent = t.nota;
+  $("tienda").href = "https://play.google.com/store/apps/details?id=cl.sajoestudios.cthulhusleeps&hl=" + L + "&referrer=" + encodeURIComponent("utm_source=despierta_" + L + "&utm_medium=" + (rival ? "reto" : "pagina"));
+  $("reto").hidden = !rival; if (rival) $("reto").textContent = pon(t.r, {c: rival.n, d: dias(rival)});
+  if (mia) muestra(mia);
+}
+function muestra(c) {
+  var t = T[L], n = dias(c); mia = c; $("aviso").textContent = "";
+  $("ciudad").textContent = c.n; $("dias").textContent = n + " " + (n === 1 ? t.d1 : t.d);
+  $("detalle").textContent = pon(t.x, {km: miles(c.km), p: C.indexOf(c) + 1, n: C.length});
+  var otro = rival && rival !== c ? rival : C[C.indexOf(c) + 1] || C[C.indexOf(c) - 1];     // sin reto: la que cae justo después
+  $("duelo").textContent = rival === c ? t.iguales : pon(t.antes, c.km < otro.km ? {a: c.n, b: otro.n} : {a: otro.n, b: c.n});
+  $("pide").hidden = true; $("sale").hidden = false;
+}
+function busca() { var c = halla($("busca").value); if (c) { muestra(c); scrollTo(0, 0); } else $("aviso").textContent = T[L].no; }
+function enlace() { return "https://sajo-estudios.github.io/despierta.html?l=" + L + "&c=" + encodeURIComponent(mia.n); }
+function comparte() {
+  var m = pon(T[L].m, {c: mia.n, d: dias(mia)});
+  if (navigator.share) navigator.share({text: m, url: enlace()}).catch(function () {});
+  else navigator.clipboard.writeText(m + " " + enlace()).then(function () { $("comparte").textContent = T[L].copiado; }, function () { prompt("", m + " " + enlace()); });
+}
+function lamina() {                    // la imagen vertical para historias (1080 x 1920)
+  var k = document.createElement("canvas"), g = k.getContext("2d"), a = document.querySelector(".arte"), t = T[L], n = dias(mia);
+  k.width = 1080; k.height = 1920; g.fillStyle = "#0b1418"; g.fillRect(0, 0, 1080, 1920);
+  g.drawImage(a, 0, 0, a.naturalWidth, a.naturalHeight, 0, 120, 1080, 1080);
+  [[120, 0, 260], [1200, 0, 780]].forEach(function (q) { var f = g.createLinearGradient(0, q[0], 0, q[2]); f.addColorStop(0, "#0b1418"); f.addColorStop(1, "rgba(11,20,24,0)"); g.fillStyle = f; g.fillRect(0, Math.min(q[0], q[2]), 1080, Math.abs(q[0] - q[2]) + 1); });
+  g.textAlign = "center";
+  var pinta = function (s, y, px, color) { do { g.font = px + "px Georgia, serif"; px -= 4; } while (g.measureText(s).width > 960); g.fillStyle = color; g.fillText(s, 540, y); };
+  pinta(mia.n.toUpperCase(), 1180, 130, "#d9b25f"); pinta(t.c1, 1290, 58, "#e6dcc6"); pinta(n + " " + (n === 1 ? t.d1 : t.d).toUpperCase(), 1470, 180, "#e6dcc6");
+  pinta(t.c2, 1590, 56, "#d9b25f"); pinta("sajo-estudios.github.io/despierta", 1665, 42, "#a9a08c"); pinta("CTHULHU SLEEPS · Google Play", 1735, 42, "#a9a08c");
+  return k;
+}
+function imagen() {
+  lamina().toBlob(function (b) {
+    var f = new File([b], "cthulhu.jpg", {type: "image/jpeg"});
+    if (navigator.canShare && navigator.canShare({files: [f]})) navigator.share({files: [f]}).catch(function () {});
+    else { var e = document.createElement("a"); e.href = URL.createObjectURL(b); e.download = f.name; e.click(); setTimeout(function () { URL.revokeObjectURL(e.href); }, 5000); }
+  }, "image/jpeg", 0.92);
+}
+C.map(function (c) { return c.n; }).sort().forEach(function (n) { var o = document.createElement("option"); o.value = n; $("lista").appendChild(o); });
+$("ver").onclick = busca; $("busca").onkeydown = function (e) { if (e.key === "Enter") busca(); };
+$("comparte").onclick = comparte; $("imagen").onclick = imagen;
+$("otra").onclick = function () { mia = null; $("busca").value = ""; $("sale").hidden = true; $("pide").hidden = false; $("busca").focus(); };
+$("idioma").onchange = function () { L = this.value; textos(); };
+textos();
+</script>
+</body>
+</html>
